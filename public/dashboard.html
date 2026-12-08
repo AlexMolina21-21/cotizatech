@@ -1,0 +1,268 @@
+﻿<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dashboard - CotizaTech ESPE</title>
+    <!-- Bootstrap 5 CSS para los estilos base -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+    <!-- Bootstrap Icons para la iconografÃ­a -->
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css">
+    
+    <style>
+        /* Variables CSS para los colores institucionales de la ESPE */
+        :root {
+            --espe-dark: #005a2b; /* Verde oscuro principal */
+            --espe-light: #72a832; /* Verde claro secundario */
+        }
+        
+        /* Estilos generales */
+        body { background-color: #f4f6f9; }
+        .text-espe { color: var(--espe-dark); }
+        .bg-espe { background-color: var(--espe-dark); color: white; }
+        
+        /* Estilos de botones personalizados */
+        .btn-espe { background-color: var(--espe-light); color: white; border: none; transition: 0.3s; }
+        .btn-espe:hover { background-color: var(--espe-dark); color: white; transform: translateY(-2px); }
+        
+        /* Tarjetas sin borde y con sombra suave */
+        .card { border: none; border-radius: 10px; box-shadow: 0 4px 15px rgba(0,0,0,0.05); }
+    </style>
+</head>
+<body>
+
+    <!-- BARRA DE NAVEGACIÃ“N SUPERIOR -->
+    <nav class="navbar bg-espe px-4 py-3 shadow-sm sticky-top">
+        <span class="navbar-brand text-white fw-bold">
+            <i class="bi bi-laptop me-2"></i>CotizaTech
+        </span>
+        <div class="d-flex align-items-center">
+            <!-- BotÃ³n para ver el historial de cotizaciones -->
+            <button class="btn btn-sm btn-light me-3 fw-bold text-espe" onclick="verHistorial()">
+                <i class="bi bi-clock-history me-1"></i> Historial
+            </button>
+            
+            <!-- BotÃ³n para cerrar sesiÃ³n de forma segura a travÃ©s de PHP -->
+            <a href="/api/logout" class="btn btn-sm btn-outline-light">
+                <i class="bi bi-box-arrow-right me-1"></i> Salir
+            </a>
+        </div>
+    </nav>
+
+    <!-- CONTENEDOR PRINCIPAL -->
+    <div class="container-fluid mt-4 px-4">
+        <div class="row">
+            
+            <!-- COLUMNA ÃšNICA: INVENTARIO -->
+            <div class="col-12">
+                <div class="card h-100">
+                    <div class="card-body p-4">
+                        
+                        <!-- Encabezado de la tarjeta: TÃ­tulo y botones -->
+                        <div class="d-flex justify-content-between align-items-center mb-4">
+                            <h4 class="text-espe fw-bold m-0"><i class="bi bi-boxes me-2"></i>Inventario de Equipos</h4>
+                            
+                            <div class="d-flex gap-3">
+                                <!-- BARRA DE BÃšSQUEDA -->
+                                <!-- El evento 'onkeyup' llama a la funciÃ³n JS cada vez que se suelta una tecla -->
+                                <div class="input-group">
+                                    <span class="input-group-text bg-white"><i class="bi bi-search text-muted"></i></span>
+                                    <input type="text" id="buscador" class="form-control" placeholder="Buscar por SKU, marca o modelo..." onkeyup="filtrarTabla()">
+                                    <button type="button" class="btn btn-outline-success" onclick="filtrarTabla()">
+                                        <i class="bi bi-search me-1"></i>Buscar
+                                    </button>
+                                </div>
+
+                                <!-- BotÃ³n para abrir el modal y registrar nuevo equipo -->
+                                <button class="btn btn-espe fw-bold text-nowrap" onclick="abrirModal()">
+                                    <i class="bi bi-plus-lg me-1"></i> Nuevo Equipo
+                                </button>
+                            </div>
+                        </div>
+                        
+                        <!-- TABLA CRUD DE INVENTARIO -->
+                        <div class="table-responsive">
+                            <table class="table table-hover align-middle">
+                                <thead class="table-light">
+                                    <tr>
+                                        <th>SKU</th>
+                                        <th>CategorÃ­a y Equipo</th>
+                                        <th>Precio Unitario</th>
+                                        <th>Stock FÃ­sico</th>
+                                        <th class="text-center">Acciones</th>
+                                    </tr>
+                                </thead>
+                                <!-- ID "tablaEquipos" es crucial: AquÃ­ JavaScript inyecta los <tr> -->
+                                <tbody id="tablaEquipos">
+                                    <tr><td colspan="5" class="text-center text-muted">Cargando datos...</td></tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+        </div>
+
+        <!-- CARRITO DE COMPRAS / GENERACIÃ“N DE COTIZACIÃ“N -->
+        <div class="row mt-4 mb-5">
+            <div class="col-12">
+                <div class="card">
+                    <div class="card-body p-4">
+                        <div class="d-flex justify-content-between align-items-center mb-3">
+                            <h4 class="text-espe fw-bold m-0">
+                                <i class="bi bi-cart3 me-2"></i>Carrito de compras
+                            </h4>
+                            <span class="badge bg-espe" id="contadorCarrito">0 productos</span>
+                        </div>
+
+                        <div class="row g-3 mb-3">
+                            <div class="col-md-6">
+                                <label for="nombreCliente" class="form-label fw-bold">Nombre del cliente</label>
+                                <input type="text" id="nombreCliente" class="form-control"
+                                       placeholder="Ingrese el nombre del cliente" maxlength="150">
+                            </div>
+                        </div>
+
+                        <div class="table-responsive">
+                            <table class="table table-hover align-middle">
+                                <thead class="table-light">
+                                    <tr>
+                                        <th>SKU</th>
+                                        <th>Equipo</th>
+                                        <th style="width: 120px;">Cantidad</th>
+                                        <th>Precio unitario</th>
+                                        <th>Subtotal</th>
+                                        <th class="text-center">AcciÃ³n</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="tablaCarrito">
+                                    <tr>
+                                        <td colspan="6" class="text-center text-muted py-4">
+                                            El carrito estÃ¡ vacÃ­o. Agregue equipos desde el inventario.
+                                        </td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+
+                        <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3 mt-3">
+                            <button type="button" class="btn btn-outline-secondary" onclick="limpiarCarrito()">
+                                <i class="bi bi-trash me-1"></i>Vaciar carrito
+                            </button>
+                            <div class="text-md-end">
+                                <div class="text-muted small">Total de la cotizaciÃ³n (sin IVA)</div>
+                                <div class="fs-3 fw-bold text-success" id="totalCarrito">$0.00</div>
+                                <button type="button" class="btn btn-espe fw-bold mt-2" id="btnGenerarCotizacion" onclick="generarCotizacion()">
+                                    <i class="bi bi-file-earmark-pdf me-1"></i>Generar factura interna PDF
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL: FORMULARIO CRUD (Para Crear y Editar) -->
+    <div class="modal fade" id="modalEquipo" tabindex="-1">
+        <div class="modal-dialog">
+            <div class="modal-content border-0">
+                <div class="modal-header bg-espe text-white">
+                    <!-- TÃ­tulo que cambiarÃ¡ dinÃ¡micamente con JS (Registrar/Editar) -->
+                    <h5 class="modal-title fw-bold" id="tituloModal">Equipo</h5>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body p-4">
+                    <form id="formEquipo">
+                        <!-- ID Oculto: Si tiene valor, actualizamos (PUT). Si estÃ¡ vacÃ­o, creamos (POST) -->
+                        <input type="hidden" id="eq_id">
+                        
+                        <!-- CuadrÃ­cula interna para el formulario -->
+                        <div class="row g-3">
+                            <div class="col-md-6">
+                                <label class="form-label text-muted small fw-bold">SKU (CÃ³digo Ãºnico)</label>
+                                <input type="text" id="eq_sku" class="form-control" placeholder="Ej: LAP-001" required>
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label text-muted small fw-bold">CategorÃ­a</label>
+                                <select id="eq_categoria" class="form-select" required>
+                                    <option value="" disabled selected>Seleccione...</option>
+                                    <option value="Laptop">Laptop</option>
+                                    <option value="Desktop">Desktop</option>
+                                    <option value="Monitor">Monitor</option>
+                                    <option value="Printer">Printer</option>
+                                    <option value="Router">Router</option>
+                                    <option value="Memoria RAM">Memoria RAM</option>
+                                    <option value="Almacenamiento">Almacenamiento</option>
+                                    <option value="Redes">Redes</option>
+                                </select>
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label text-muted small fw-bold">Marca</label>
+                                <input type="text" id="eq_marca" class="form-control" required>
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label text-muted small fw-bold">Modelo</label>
+                                <input type="text" id="eq_modelo" class="form-control" required>
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label text-muted small fw-bold">Precio Unitario ($)</label>
+                                <input type="number" step="0.01" id="eq_precio" class="form-control" required>
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label text-muted small fw-bold">Stock FÃ­sico</label>
+                                <input type="number" id="eq_stock" class="form-control" required>
+                            </div>
+                        </div>
+                    </form>
+                </div>
+                <div class="modal-footer bg-light">
+                    <button class="btn btn-outline-secondary fw-bold" data-bs-dismiss="modal">Cancelar</button>
+                    <!-- Al hacer clic, enviamos la peticiÃ³n a PHP -->
+                    <button class="btn btn-espe fw-bold px-4" onclick="guardarEquipo()"><i class="bi bi-save me-1"></i> Guardar</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL: HISTORIAL DE COTIZACIONES -->
+    <div class="modal fade" id="modalHistorial" tabindex="-1">
+        <div class="modal-dialog modal-lg">
+            <div class="modal-content border-0">
+                <div class="modal-header bg-espe text-white">
+                    <h5 class="modal-title fw-bold"><i class="bi bi-archive me-2"></i>Historial de Cotizaciones</h5>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body p-0">
+                    <div class="p-3 bg-light d-flex justify-content-end border-bottom">
+                        <!-- Enlace directo al archivo PHP que descarga el Excel -->
+                        <a href="/api/excel" class="btn btn-success fw-bold">
+                            <i class="bi bi-file-earmark-excel me-1"></i> Exportar a Excel
+                        </a>
+                    </div>
+                    <div class="table-responsive p-3">
+                        <table class="table table-hover align-middle m-0">
+                            <thead class="table-light">
+                                <tr>
+                                    <th># ID</th>
+                                    <th>Cliente</th>
+                                    <th>Fecha</th>
+                                    <th>Total</th>
+                                    <th class="text-center">Documento</th>
+                                </tr>
+                            </thead>
+                            <!-- JS inyectarÃ¡ el historial aquÃ­ -->
+                            <tbody id="tablaHistorial"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Scripts necesarios -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="assets/app.js"></script>
+</body>
+</html>

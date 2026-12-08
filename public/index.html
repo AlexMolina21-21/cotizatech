@@ -1,0 +1,166 @@
+﻿
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Login - CotizaTech ESPE</title>
+    <!-- Bootstrap 5 CSS -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+    <!-- Bootstrap Icons -->
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css">
+    
+    <style>
+        :root {
+            --espe-dark: #005a2b;
+            --espe-light: #72a832;
+        }
+        body {
+            /* Fondo sutilmente degradado */
+            background: linear-gradient(135deg, #f8f9fa 0%, #e2e8f0 100%);
+        }
+        .card-login {
+            border: none;
+            border-top: 5px solid var(--espe-dark);
+            border-radius: 12px;
+            box-shadow: 0 15px 35px rgba(0,0,0,0.1); /* Sombra elegante */
+        }
+        .btn-espe {
+            background-color: var(--espe-dark);
+            color: white;
+            transition: all 0.3s;
+        }
+        .btn-espe:hover {
+            background-color: var(--espe-light);
+            color: white;
+            transform: translateY(-2px); /* Efecto de elevaciÃ³n al pasar el mouse */
+        }
+        
+        /* AnimaciÃ³n CSS para cuando se equivoca de contraseÃ±a */
+        .shake {
+            animation: shake 0.5s cubic-bezier(.36,.07,.19,.97) both;
+        }
+        @keyframes shake {
+            10%, 90% { transform: translate3d(-2px, 0, 0); }
+            20%, 80% { transform: translate3d(4px, 0, 0); }
+            30%, 50%, 70% { transform: translate3d(-6px, 0, 0); }
+            40%, 60% { transform: translate3d(6px, 0, 0); }
+        }
+    </style>
+</head>
+<body class="vh-100 d-flex align-items-center justify-content-center">
+
+    <div class="container">
+        <div class="row justify-content-center">
+            <div class="col-12 col-sm-8 col-md-6 col-lg-4">
+                
+                <div class="card card-login p-4" id="loginCard">
+                    <div class="text-center mb-4">
+                        <i class="bi bi-laptop text-espe" style="font-size: 3rem; color: var(--espe-dark);"></i>
+                        <h3 class="fw-bold mt-2" style="color: var(--espe-dark);">CotizaTech</h3>
+                        <p class="text-muted">Acceso Administrativo</p>
+                    </div>
+
+                    <!-- Alerta de Error (Oculta por defecto) -->
+                    <div id="alertaError" class="alert alert-danger d-none d-flex align-items-center" role="alert">
+                        <i class="bi bi-exclamation-triangle-fill me-2"></i>
+                        <span id="textoError"></span>
+                    </div>
+
+                    <form id="formLogin">
+                        <!-- Campos Flotantes (Floating Labels) -->
+                        <div class="form-floating mb-3">
+                            <input type="email" class="form-control" id="email" placeholder="admin@admin.com" required>
+                            <label for="email"><i class="bi bi-envelope me-1"></i> Correo ElectrÃ³nico</label>
+                        </div>
+                        
+                        <div class="form-floating mb-4">
+                            <input type="password" class="form-control" id="password" placeholder="ContraseÃ±a" required>
+                            <label for="password"><i class="bi bi-lock me-1"></i> ContraseÃ±a</label>
+                        </div>
+
+                        <button type="submit" class="btn btn-espe w-100 py-2 fw-bold" id="btnSubmit">
+                            <!-- Spinner oculto por defecto -->
+                            <span class="spinner-border spinner-border-sm d-none me-2" id="spinner" role="status" aria-hidden="true"></span>
+                            <span id="btnText">Ingresar</span>
+                        </button>
+                    </form>
+                </div>
+
+            </div>
+        </div>
+    </div>
+
+    <script>
+        document.getElementById('formLogin').addEventListener('submit', async function(e) {
+            e.preventDefault();
+
+            // Capturamos los elementos del DOM
+            const email = document.getElementById('email').value.trim();
+            const password = document.getElementById('password').value.trim();
+            const btnSubmit = document.getElementById('btnSubmit');
+            const spinner = document.getElementById('spinner');
+            const btnText = document.getElementById('btnText');
+            const alertaError = document.getElementById('alertaError');
+            const textoError = document.getElementById('textoError');
+            const loginCard = document.getElementById('loginCard');
+
+            // 1. Limpiar estado de errores previos
+            alertaError.classList.add('d-none');
+            loginCard.classList.remove('shake');
+
+            // 2. Activar modo "Cargando..."
+            btnSubmit.disabled = true;
+            spinner.classList.remove('d-none');
+            btnText.innerText = 'Verificando...';
+
+            try {
+                // 3. Consultar a la API en PHP
+                const respuesta = await fetch('/api/auth', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ email: email, password: password })
+                });
+
+                const data = await respuesta.json();
+
+                // 4. Evaluar la respuesta del servidor
+                if (respuesta.ok && data.estado === 'exito') {
+                    // Ã‰xito: Cambiamos visualmente el botÃ³n a verde y redirigimos
+                    btnText.innerText = 'Â¡Acceso Concedido!';
+                    btnSubmit.classList.replace('btn-espe', 'btn-success');
+                    spinner.classList.add('d-none');
+                    
+                    setTimeout(() => {
+                        window.location.href = 'dashboard.html';
+                    }, 600); // PequeÃ±a pausa de medio segundo por UX
+
+                } else {
+                    // Error: Lanzar la funciÃ³n que maneja la alerta visual
+                    mostrarError(data.mensaje || 'Credenciales incorrectas');
+                }
+
+            } catch (error) {
+                mostrarError('Error de comunicaciÃ³n con el servidor.');
+            } finally {
+                // 5. Devolver el botÃ³n a la normalidad si hubo error
+                if(btnText.innerText !== 'Â¡Acceso Concedido!') {
+                    btnSubmit.disabled = false;
+                    spinner.classList.add('d-none');
+                    btnText.innerText = 'Ingresar';
+                }
+            }
+
+            // FunciÃ³n auxiliar para mostrar el error y animar la tarjeta
+            function mostrarError(mensaje) {
+                textoError.innerText = mensaje;
+                alertaError.classList.remove('d-none');
+                
+                // Truco de JS para forzar que la animaciÃ³n CSS se repita si el usuario se equivoca 2 veces seguidas
+                void loginCard.offsetWidth; 
+                loginCard.classList.add('shake');
+            }
+        });
+    </script>
+</body>
+</html>
